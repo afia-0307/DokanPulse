@@ -1,87 +1,122 @@
-# DokanPulse — SME Operations Command Center
+DokanPulse
 
-> **Meghna Craft & Supply** (Fictional Dhaka SME Demo · Default Currency `৳ BDT` · `1 USD = 120 BDT`)
->
-> Built strictly with **React (Vite, JavaScript/JSX — zero TypeScript)** + **Tailwind CSS** (semantic CSS custom properties) + **Supabase (Postgres, Auth, RBAC/RLS, Atomic RPCs, Realtime)** + **Recharts** + **Vitest**.
+SME Operations Command Center built for Meghna Craft & Supply (Dhaka, Bangladesh) as part of the PUPC Hackathon.DokanPulse brings cash flow, inventory, pricing, sales leads, and bilingual customer complaint triage into one role-based dashboard backed by Supabase and deployed on Vercel/Netlify.
 
----
+Core Modules
 
-## Quick Start (Local Runbook)
+Cash Flow & Invoices — Track invoices, overdue balances, partial/full payments, and monthly cash runway alerts.
 
-```bash
-cd dokanpulse
+Inventory & Reorder Alerts — Monitor stock levels, reorder thresholds, and an append-only inventory movement ledger.
+
+Pricing & Break-Even Calculator — Model unit cost, fixed costs, selling price, break-even units, and target profit scenarios before updating catalog prices.
+
+Sales & Leads CRM — Manage pipeline stages (NEW → WON / LOST), follow-up reminders, and 1-click conversion from won leads to draft invoices.
+
+Customer Complaint Desk — Bilingual (English & Bangla) message triage with priority scoring, draft replies, and refund credit note issuance.
+
+Tech Stack
+
+Frontend: React, Vite, Tailwind CSS
+
+Backend / Database / Auth: Supabase (PostgreSQL, Row-Level Security, Atomic RPCs, Auth)
+
+AI / Scaffolding: Google Antigravity
+
+Deployment: Vercel / Netlify
+
+Demo / Judge Test Accounts
+
+All 4 role-based accounts are pre-configured so judges can test permissions across the app (admin, manager, staff, viewer).
+
+Role
+
+Name
+
+Email
+
+Password
+
+Permissions Summary
+
+admin
+
+Sanjida Akter Afia
+
+sanjidaakterafia0307@gmail.com
+
+123456
+
+Full access (settings, catalog pricing, credit notes, demo reset)
+
+manager
+
+sajiaakter1795
+
+sajiaakter1795@gmail.com
+
+123456
+
+Operations management, delete records, resolve critical complaints, update pricing
+
+staff
+
+sazid0102
+
+sazid0102@gmail.com
+
+123456
+
+Create/update invoices, stock, leads, and draft replies
+
+viewer
+
+MHB
+
+bappy@mahmudulhb.me
+
+123456
+
+Read-only access (default role for new signups)
+
+Note: These credentials are for hackathon demo/testing only.
+
+Local Setup
+
+Clone the repository
+
+git clone https://github.com/afia-0307/DokanPulse.git
+cd DokanPulse
+
+Install dependencies
+
 npm install
-npm test          # Run Vitest unit test suite
-npm run build     # Verify production Vite bundle
-npm run dev       # Start local dev server
-```
 
-### Connecting Supabase (Optional — Demo Mode works out of the box)
+Configure environment variablesCreate a .env file in the root directory based on .env.example:
 
-1. Create a new Supabase project.
-2. Open **SQL Editor** and run **one file**: [`supabase/dokanpulse_complete.sql`](supabase/dokanpulse_complete.sql)
-   *(Or run sequentially: `001_schema.sql` → `002_rls_policies.sql` → `003_rpc_functions.sql` → `seed.sql`.)*
-3. Copy `.env.example` to `.env` and fill in your public project URL and anon key:
-   ```env
-   VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
-   VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLIC_ANON_KEY
-   ```
-4. Restart `npm run dev`. New sign-ups automatically receive the least-privilege `viewer` role (default-deny RBAC). Promote your own test user to `admin` via Supabase Table Editor (`profiles.role = 'admin'`).
+VITE_SUPABASE_URL=your_supabase_project_url
+VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+VITE_APP_NAME=DokanPulse
+VITE_DEFAULT_CURRENCY=BDT
+VITE_DEFAULT_USD_RATE=120
 
----
+Database setup (Supabase)
 
-## Answers to All 5 Hackathon Questions (With Exact Worked Examples Matching Live Seed Data)
+Run supabase/dokanpulse_complete.sql in the Supabase SQL Editor to create tables, RLS policies, RPC functions, and the Meghna Craft & Supply demo seed.
 
-### 1. Cash Flow & Late Payments — *"Customers Pay Late"*
-- **Financial Consequence**: When cash sits trapped in overdue invoices, the shop cannot cover fixed monthly obligations (Rent `৳18,000` + Salaries `৳22,000` + Suppliers `৳15,000` = `৳55,000`), creating an immediate **`৳13,000` cash shortfall** against `৳42,000` cash on hand.
-- **How DokanPulse Solves It**: Automated status engine (`PAID` / `OVERDUE` / `PARTIAL` / `PENDING`), aging buckets (`0–30`, `31–60`, `61–90`, `90+`), credit-limit alerts, VAT/discount line items, atomic `record_invoice_payment` RPC with one-time `stock_deducted` safeguard, and 4-tone reminder composer.
-- **Exact Seeded Worked Example**:
-  - `INV-101`: `৳5,000` (overdue), `INV-102`: `৳7,000` (overdue), `INV-103`: `৳3,000` (paid).
-  - Initial KPI strip: **Total Owed `৳12,000`**, **Overdue `৳12,000`**, **Paid `৳3,000`**.
-  - Paying `৳2,000` on `INV-101` drops Total Owed to **`৳10,000`**, raises Paid to **`৳5,000`**, and keeps `INV-101` **`OVERDUE`**.
+(Optional for demos) Disable Confirm email under Authentication → Sign In / Providers → Email so test signups do not hit rate limits.
 
-### 2. Inventory & Stockouts — *"Stock Runs Out"*
-- **Financial Consequence**: Unnoticed stockouts lose immediate counter sales and push buyers to competitors, while over-ordering drains cash flow.
-- **How DokanPulse Solves It**: Auto-status engine (`OUT_OF_STOCK` / `REORDER` / `OK`), horizontal fill bars with vertical threshold markers, Suggested Reorder Qty & Estimated Restock Cost banner, append-only `inventory_movements` ledger, and atomic negative-stock blocking.
-- **Exact Seeded Worked Example**:
-  - `Notebooks` (`qty 8`, `threshold 15` → **REORDER**), `Pens` (`qty 64`, `threshold 20` → **OK**), `Folders` (`qty 41`, `threshold 15` → **OK**).
-  - Summary: **3 tracked, 1 needs reorder (`Notebooks`), 2 healthy**.
-  - Attempting to sell **10 Notebooks** is **cleanly blocked**, and stock stays **8**.
+Run the app
 
-### 3. Pricing & Margin Traps — *"Sales Do Not Cover Costs"*
-- **Financial Consequence**: A busy shop can lose money every single day if unit contribution margin is too thin to recover fixed costs.
-- **How DokanPulse Solves It**: Pure break-even engine with strict `selling_price <= unit_cost` guard (never returns `Infinity` or `NaN`), interactive Recharts Revenue vs. Total Cost graph with shaded Loss/Profit zones, What-If sensitivity sliders (Unit Cost −20% to +50%, Fixed Cost changes, Target Profit), and 1-click **"Apply Price to Inventory"**.
-- **Exact Seeded Worked Example**:
-  - Unit Cost `৳50`, Fixed Costs `৳10,000`, Selling Price `৳60`, Expected Units `97` → **Revenue `৳5,820`**, **Total Cost `৳14,850`**, **Net Loss `−৳9,030`**, **Break-Even `1,000` units**.
-  - Repricing to **`৳100`** drops Break-Even to **`200` units** (`৳20,000` equilibrium).
+npm run dev
 
-### 4. Lost Sales Follow-Ups — *"Leads Are Forgotten"*
-- **Financial Consequence**: Interested Facebook, phone, and walk-in buyers vanish when follow-ups are kept only in chat history or memory.
-- **How DokanPulse Solves It**: Active leads are auto-flagged **`FOLLOW_UP_DUE`** when `next_follow_up_date <= today` OR `days_since_contact >= 3`, with Revenue at Risk KPI, Tone Composer templates, and 1-click **"Convert to Draft Invoice"**.
-- **Exact Seeded Worked Example**:
-  - `Lead A` (due today), `Lead B` (5 days since contact), `Lead C` (contacted today, due +4 days) → **Total 3, Follow Up Today 2, Contacted 1**.
-  - Clicking **Mark Contacted Today** on `Lead A` flips counts to **1 due / 2 contacted**.
+Security & Architecture Highlights
 
-### 5. Buried Customer Complaints — *"Complaints Are Missed"*
-- **Financial Consequence**: Urgent damaged-item or unanswered messages buried between routine hours questions spark public negative reviews and churn.
-- **How DokanPulse Solves It**: 100% offline zero-key weighted triage (`triageEngine.js`) supporting **English, বাংলা, and Banglish** with negation handling, expandable **"Why Flagged?"** Explainable Triage Inspector, editable Draft Replies, manager lock on resolving `CRITICAL` complaints, and 1-click **"Issue Refund Credit Note"**. Optional server-side LLM hook lives in `supabase/functions/triage-message/index.js`.
-- **Exact Seeded Worked Example**:
-  - `"What time do you open?"` → **`QUESTION`**
-  - `"My order arrived broken."` → **`COMPLAINT`** (`Damaged Item` + editable Draft Reply)
-  - `"Great service, thanks!"` → **`PRAISE`**
-  - `"আমার অর্ডারটা ভাঙা এসেছে, কেউ রিপ্লাই দেয় না কেন?"` → **`COMPLAINT` (`CRITICAL`)**
+Default-Deny RBAC: Row-Level Security (RLS) is enabled on every table. New signups default to viewer via the handle_new_user() trigger.
 
----
+Atomic Cross-Module RPCs: Invoice payments, stock deductions, lead-to-invoice conversions, and credit notes run inside PostgreSQL transactions with audit logging.
 
-## Security & RBAC
+No Secrets in Client: Only public VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are exposed to the browser.
 
-- **Default Deny**: Missing or inactive `profiles` rows never grant access or admin privileges.
-- **4 Roles**: `admin`, `manager`, `staff`, `viewer` enforced in both UI route/action guards and Postgres RLS policies (`supabase/migrations/002_rls_policies.sql`).
-- **Formula-Safe CSV Export**: Prefixes leading `=`, `+`, `-`, `@`, `\t`, and `\r` characters with `'`.
-- **Strictly Fictional Seed Data**: Zero real PII, zero committed secrets, safe `.env.example`, strict `.gitignore`.
+Team
 
-## AI-Assistance Disclosure & Credits
-
-- Built with AI-assisted coding and reviewed against all Unified Master PRD requirements, formulas, and security controls.
-- Open-source packages: React, Vite, React Router, Tailwind CSS, Recharts, Lucide React, Supabase JS, Vitest, ESLint.
-# DokanPulse
+Repository: afia-0307/DokanPulse
